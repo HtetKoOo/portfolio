@@ -1,162 +1,303 @@
-from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.section import WD_SECTION
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.shared import Inches, Pt, RGBColor
+"""Build the master resume as both DOCX and PDF from one content source.
 
-OUT = "documents/resume/Htet-Ko-Oo-Resume.docx"
+Run from the repo root:  python documents/resume/build_resume.py
+Writes documents/resume/Htet-Ko-Oo-Resume.docx and public/resume.pdf.
+Needs:  pip install python-docx reportlab
+"""
+from pathlib import Path
+
+# ---------------------------------------------------------------- content ---
+
+NAME = "HTET KO OO"
+TITLE = "Web Developer Intern  |  Available from February 2027"
+CONTACT = [
+    ("Bangkok, Thailand", None),
+    ("htetkooo2532@gmail.com", "mailto:htetkooo2532@gmail.com"),
+    ("htetkooo.dev", "https://www.htetkooo.dev"),
+    ("github.com/HtetKoOo", "https://github.com/HtetKoOo"),
+    ("linkedin.com/in/htet-ko-oo-602913315", "https://www.linkedin.com/in/htet-ko-oo-602913315"),
+]
+
+PROFILE = (
+    "Third-year Digital Technology Innovation student at Kasem Bundit University (GPA 3.57), "
+    "available for a full-time internship from February 2027. I build and deploy full-stack web "
+    "applications with Next.js, React, TypeScript, and PostgreSQL, including authentication, "
+    "role-based access control, realtime updates, and validated, tested data workflows. "
+    "I work in English and enjoy learning through code review and real product work."
+)
+
+SKILLS = [
+    ("Frontend", "Next.js, React, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, responsive design"),
+    ("Backend & data", "PostgreSQL, MySQL, Supabase, Prisma, Drizzle ORM, REST APIs, PHP, Laravel"),
+    ("Auth & security", "Supabase Auth, Better Auth, NextAuth, Row Level Security, role-based access"),
+    ("Testing & tools", "Unit testing, Zod validation, Git, GitHub, Vercel, Postman, pnpm"),
+    ("Also learning", "Python, Django (ORM and query optimization coursework)"),
+    ("Languages", "Burmese (native), English (intermediate)"),
+]
+
+PROJECTS = [
+    {
+        "title": "DayFlow",
+        "link": ("dayflow.htetkooo.dev", "https://dayflow.htetkooo.dev/demo"),
+        "tech": "Next.js, TypeScript, Supabase, PostgreSQL",
+        "bullets": [
+            "Built a responsive daily-planning PWA with authenticated task workflows, recurring routines, "
+            "drag-and-drop scheduling, and Day, 2-day, and Week views.",
+            "Secured user data with Supabase Auth and Row Level Security; added realtime updates, Zod "
+            "validation, unit tests, and database isolation checks.",
+        ],
+    },
+    {
+        "title": "KBU Smart Attendance System",
+        "link": ("kbu-smart-attendance.vercel.app", "https://kbu-smart-attendance.vercel.app"),
+        "tech": "Next.js, TypeScript, Prisma, PostgreSQL",
+        "bullets": [
+            "Developed role-based admin, lecturer, and student workflows for attendance, schedules, courses, "
+            "enrollments, and reports for a university use case.",
+            "Implemented browser-local face-template matching with server-side authorization, schedule and "
+            "enrollment validation, and duplicate-safe attendance records.",
+        ],
+    },
+    {
+        "title": "Our Little Universe",
+        "link": ("ours.htetkooo.dev", "https://ours.htetkooo.dev/demo"),
+        "tech": "Next.js, Better Auth, Drizzle ORM, Neon PostgreSQL, Cloudinary, Resend",
+        "bullets": [
+            "Built a privacy-focused, mobile-first app for couples with invitation-based partner access, "
+            "couple-scoped authorization, and private memories and media.",
+            "Implemented mutual-answer reveals, shared notes and letters, presence status, and scheduled "
+            "email reminders with Resend.",
+        ],
+    },
+]
+
+MORE_PROJECTS = (
+    "CineMingala (movie discovery with TMDB API), Writing Test App (IELTS practice with student, teacher, "
+    "and admin roles), Social Media App (Prisma, NextAuth), Realtime Chat, Fashion Shop. "
+    "Case studies and live demos at htetkooo.dev."
+)
+
+EDUCATION = {
+    "school": "Kasem Bundit University",
+    "place": "Bangkok, Thailand",
+    "degree": "Bachelor's degree in Digital Technology Innovation  |  Third year  |  GPA 3.57 / 4.00",
+}
+
+AVAILABILITY = "Full-time internship from February 2027; flexible on duration. Based in Bangkok."
+
+# ----------------------------------------------------------------- colors ---
+
+INK, MUTED, ACCENT, PANEL = "142735", "526473", "235BCC", "F3F6F8"
 
 
-def shade(cell, fill):
-    props = cell._tc.get_or_add_tcPr()
-    shd = OxmlElement("w:shd")
-    shd.set(qn("w:fill"), fill)
-    props.append(shd)
+# ------------------------------------------------------------------- DOCX ---
 
+def build_docx(path):
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Inches, Pt, RGBColor
 
-def set_cell_margin(cell, top=70, start=110, bottom=70, end=110):
-    tc = cell._tc
-    tc_pr = tc.get_or_add_tcPr()
-    tc_mar = tc_pr.first_child_found_in("w:tcMar")
-    if tc_mar is None:
-        tc_mar = OxmlElement("w:tcMar")
-        tc_pr.append(tc_mar)
-    for side, value in (("top", top), ("start", start), ("bottom", bottom), ("end", end)):
-        node = tc_mar.find(qn(f"w:{side}"))
-        if node is None:
-            node = OxmlElement(f"w:{side}")
-            tc_mar.append(node)
-        node.set(qn("w:w"), str(value))
-        node.set(qn("w:type"), "dxa")
+    def set_font(run, size, bold=False, color=INK):
+        run.font.name = "Arial"
+        run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:ascii"), "Arial")
+        run._element.rPr.rFonts.set(qn("w:hAnsi"), "Arial")
+        run.font.size = Pt(size)
+        run.bold = bold
+        run.font.color.rgb = RGBColor.from_string(color)
 
+    def add_text(p, text, size=9.2, bold=False, color=INK):
+        run = p.add_run(text)
+        set_font(run, size, bold, color)
+        return run
 
-def set_font(run, size=9.4, bold=False, color="142735"):
-    run.font.name = "Arial"
-    run._element.rPr.rFonts.set(qn("w:ascii"), "Arial")
-    run._element.rPr.rFonts.set(qn("w:hAnsi"), "Arial")
-    run.font.size = Pt(size)
-    run.bold = bold
-    run.font.color.rgb = RGBColor.from_string(color)
+    def add_link(p, text, url, size, color=MUTED):
+        r_id = p.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("r:id"), r_id)
+        run = p.add_run(text)
+        set_font(run, size, False, color)
+        link.append(run._r)
+        p._p.append(link)
 
+    def heading(text):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(7)
+        p.paragraph_format.space_after = Pt(3)
+        add_text(p, text.upper(), 9.2, True, ACCENT)
+        p_pr = p._p.get_or_add_pPr()
+        borders = OxmlElement("w:pBdr")
+        bottom = OxmlElement("w:bottom")
+        for k, v in (("val", "single"), ("sz", "6"), ("space", "3"), ("color", ACCENT)):
+            bottom.set(qn(f"w:{k}"), v)
+        borders.append(bottom)
+        p_pr.append(borders)
 
-def add_text(paragraph, text, size=9.4, bold=False, color="142735"):
-    run = paragraph.add_run(text)
-    set_font(run, size, bold, color)
-    return run
+    def shade(cell):
+        props = cell._tc.get_or_add_tcPr()
+        shd = OxmlElement("w:shd")
+        shd.set(qn("w:fill"), PANEL)
+        props.append(shd)
 
-
-def add_rule(paragraph):
-    p_pr = paragraph._p.get_or_add_pPr()
-    borders = OxmlElement("w:pBdr")
-    bottom = OxmlElement("w:bottom")
-    bottom.set(qn("w:val"), "single")
-    bottom.set(qn("w:sz"), "6")
-    bottom.set(qn("w:space"), "4")
-    bottom.set(qn("w:color"), "235BCC")
-    borders.append(bottom)
-    p_pr.append(borders)
-
-
-def section_heading(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(8)
-    p.paragraph_format.space_after = Pt(3)
-    add_text(p, text.upper(), 9.2, True, "235BCC")
-    add_rule(p)
-
-
-def project(doc, title, tech, bullets):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(3)
-    p.paragraph_format.space_after = Pt(1)
-    add_text(p, title, 10, True)
-    add_text(p, "  |  " + tech, 8.7, False, "526473")
-    for bullet in bullets:
+    def bullet(text):
         p = doc.add_paragraph(style="List Bullet")
         p.paragraph_format.left_indent = Inches(0.18)
         p.paragraph_format.first_line_indent = Inches(-0.12)
         p.paragraph_format.space_after = Pt(1)
-        add_text(p, bullet, 8.8, False)
+        add_text(p, text, 8.8)
+
+    doc = Document()
+    s = doc.sections[0]
+    s.top_margin = s.bottom_margin = Inches(0.45)
+    s.left_margin = s.right_margin = Inches(0.62)
+    doc.styles["Normal"].font.name = "Arial"
+    doc.styles["Normal"].font.size = Pt(9.2)
+
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(1)
+    add_text(p, NAME, 21, True)
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(3)
+    add_text(p, TITLE, 10.2, True, ACCENT)
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(5)
+    for i, (label, url) in enumerate(CONTACT):
+        if i:
+            add_text(p, "  |  ", 8.5, False, MUTED)
+        if url:
+            add_link(p, label, url, 8.5)
+        else:
+            add_text(p, label, 8.5, False, MUTED)
+
+    heading("Profile")
+    p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2)
+    add_text(p, PROFILE, 9.0)
+
+    heading("Technical Skills")
+    table = doc.add_table(rows=(len(SKILLS) + 1) // 2, cols=2)
+    for i, (label, value) in enumerate(SKILLS):
+        cell = table.cell(i // 2, i % 2)
+        shade(cell)
+        cp = cell.paragraphs[0]
+        cp.paragraph_format.space_after = Pt(0)
+        add_text(cp, label + ": ", 8.4, True)
+        add_text(cp, value, 8.4, False, MUTED)
+
+    heading("Selected Projects")
+    for proj in PROJECTS:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(3)
+        p.paragraph_format.space_after = Pt(1)
+        add_text(p, proj["title"], 10, True)
+        add_text(p, "  |  " + proj["tech"] + "  |  ", 8.5, False, MUTED)
+        add_link(p, proj["link"][0], proj["link"][1], 8.5, ACCENT)
+        for b in proj["bullets"]:
+            bullet(b)
+    p = doc.add_paragraph(); p.paragraph_format.space_before = Pt(3)
+    add_text(p, "More projects: ", 8.8, True)
+    add_text(p, MORE_PROJECTS, 8.8, False, MUTED)
+
+    heading("Education")
+    p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(0)
+    add_text(p, EDUCATION["school"], 9.5, True)
+    add_text(p, "  |  " + EDUCATION["place"], 8.8, False, MUTED)
+    p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(0)
+    add_text(p, EDUCATION["degree"], 8.9, False, MUTED)
+
+    heading("Availability")
+    p = doc.add_paragraph()
+    add_text(p, AVAILABILITY, 8.9)
+
+    doc.core_properties.title = "Htet Ko Oo Resume"
+    doc.core_properties.author = "Htet Ko Oo"
+    doc.save(path)
 
 
-doc = Document()
-section = doc.sections[0]
-section.top_margin = Inches(0.43)
-section.bottom_margin = Inches(0.43)
-section.left_margin = Inches(0.62)
-section.right_margin = Inches(0.62)
+# -------------------------------------------------------------------- PDF ---
 
-styles = doc.styles
-styles["Normal"].font.name = "Arial"
-styles["Normal"]._element.rPr.rFonts.set(qn("w:ascii"), "Arial")
-styles["Normal"]._element.rPr.rFonts.set(qn("w:hAnsi"), "Arial")
-styles["Normal"].font.size = Pt(9.4)
+def build_pdf(path):
+    from reportlab.lib.colors import HexColor
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import (HRFlowable, ListFlowable, ListItem, Paragraph,
+                                    SimpleDocTemplate, Spacer, Table, TableStyle)
 
-header = doc.add_paragraph()
-header.alignment = WD_ALIGN_PARAGRAPH.CENTER
-header.paragraph_format.space_after = Pt(1)
-add_text(header, "HTET KO OO", 21, True, "142735")
+    ink, muted, accent = HexColor("#" + INK), HexColor("#" + MUTED), HexColor("#" + ACCENT)
+    F, FB = "Helvetica", "Helvetica-Bold"
 
-subtitle = doc.add_paragraph()
-subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-subtitle.paragraph_format.space_after = Pt(4)
-add_text(subtitle, "Web Developer Internship Candidate", 10.2, True, "235BCC")
+    def st(size, font=F, color=ink, align=0, lead=None, after=0, before=0):
+        return ParagraphStyle("s", fontName=font, fontSize=size, textColor=color, alignment=align,
+                              leading=lead or size * 1.3, spaceAfter=after, spaceBefore=before)
 
-contact = doc.add_paragraph()
-contact.alignment = WD_ALIGN_PARAGRAPH.CENTER
-contact.paragraph_format.space_after = Pt(7)
-add_text(contact, "Bangkok, Thailand  |  htetkooo2532@gmail.com  |  github.com/HtetKoOo  |  linkedin.com/in/htet-ko-oo-602913315", 8.5, False, "526473")
+    def a(label, url, color=MUTED):
+        return f'<a href="{url}" color="#{color}">{label}</a>'
 
-section_heading(doc, "Profile")
-p = doc.add_paragraph()
-p.paragraph_format.space_after = Pt(2)
-add_text(p, "Third-year Digital Technology Innovation student at Kasem Bundit University seeking a web development internship. I build responsive web applications with Next.js, TypeScript, React, and PostgreSQL, with experience in authentication, role-based workflows, data access controls, and practical user interfaces.", 9.2)
+    def heading(text):
+        return [Paragraph(text.upper(), st(9.2, FB, accent, before=8, after=2)),
+                HRFlowable(width="100%", thickness=0.8, color=accent, spaceAfter=4)]
 
-section_heading(doc, "Technical Skills")
-table = doc.add_table(rows=2, cols=2)
-table.autofit = False
-table.columns[0].width = Inches(3.55)
-table.columns[1].width = Inches(3.55)
-skill_rows = [
-    ("Frontend", "Next.js, React, TypeScript, JavaScript, HTML, CSS, Tailwind CSS"),
-    ("Backend and data", "PostgreSQL, Supabase, Prisma, Drizzle ORM, REST APIs, Laravel"),
-    ("Workflow", "Git, GitHub, pnpm, Vercel, Postman, Zod"),
-    ("Additional", "Better Auth, Row Level Security, browser APIs, responsive design"),
-]
-for index, (label, value) in enumerate(skill_rows):
-    cell = table.cell(index // 2, index % 2)
-    shade(cell, "F3F6F8")
-    set_cell_margin(cell)
-    p = cell.paragraphs[0]
-    p.paragraph_format.space_after = Pt(0)
-    add_text(p, label + ": ", 8.5, True, "142735")
-    add_text(p, value, 8.5, False, "526473")
+    story = [
+        Paragraph(NAME, st(21, FB, ink, TA_CENTER, lead=25, after=2)),
+        Paragraph(TITLE, st(10.2, FB, accent, TA_CENTER, after=3)),
+        Paragraph("  |  ".join(a(l, u) if u else l for l, u in CONTACT),
+                  st(8.5, F, muted, TA_CENTER, after=2)),
+    ]
+    story += heading("Profile") + [Paragraph(PROFILE, st(9, lead=12.2))]
 
-section_heading(doc, "Selected Projects")
-project(doc, "DayFlow", "Next.js, TypeScript, Supabase, PostgreSQL", [
-    "Built a responsive daily-planning PWA with authenticated task workflows, recurring routines, drag-and-drop scheduling, and Day, 2-day, and Week views.",
-    "Implemented Supabase Auth, Row Level Security, realtime updates, Zod validation, unit tests, and database isolation checks.",
-])
-project(doc, "KBU Smart Attendance System", "Next.js, TypeScript, Prisma, PostgreSQL", [
-    "Developed role-based admin, lecturer, and student workflows for attendance, schedules, courses, enrollments, and reports.",
-    "Implemented browser-local face-template matching with server-side authorization, schedule and enrollment validation, and duplicate-safe attendance records.",
-])
-project(doc, "Our Little Universe", "Next.js, Better Auth, Drizzle ORM, Neon PostgreSQL", [
-    "Built a privacy-focused couple app with invitation-based partner access, couple-scoped authorization, private memories and media, and responsive mobile-first UI.",
-    "Implemented mutual-answer reveals, Little Jar notes, love letters, presence status, and scheduled Resend email reminders.",
-])
+    story += heading("Technical Skills")
+    cell = st(8.4, lead=11)
+    cells = [Paragraph(f'<font name="{FB}">{l}:</font> <font color="#{MUTED}">{v}</font>', cell)
+             for l, v in SKILLS]
+    rows = [cells[i:i + 2] for i in range(0, len(cells), 2)]
+    t = Table(rows, colWidths=["50%", "50%"])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), HexColor("#" + PANEL)),
+        ("LINEBELOW", (0, 0), (-1, -2), 2, HexColor("#FFFFFF")),
+        ("LINEAFTER", (0, 0), (0, -1), 2, HexColor("#FFFFFF")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.append(t)
 
-section_heading(doc, "Education")
-p = doc.add_paragraph()
-p.paragraph_format.space_after = Pt(0)
-add_text(p, "Kasem Bundit University", 9.5, True)
-add_text(p, "  |  Bangkok, Thailand", 8.8, False, "526473")
-p = doc.add_paragraph()
-p.paragraph_format.space_after = Pt(0)
-add_text(p, "Bachelor's studies in Digital Technology Innovation - Third year, currently enrolled", 9.0, False, "526473")
+    story += heading("Selected Projects")
+    bullet_style = st(8.8, lead=11.6)
+    for proj in PROJECTS:
+        story.append(Paragraph(
+            f'<font name="{FB}" size="10">{proj["title"]}</font>'
+            f'<font color="#{MUTED}" size="8.5">  |  {proj["tech"]}  |  </font>'
+            f'<font size="8.5">{a(proj["link"][0], proj["link"][1], ACCENT)}</font>',
+            st(10, before=4, after=1)))
+        story.append(ListFlowable(
+            [ListItem(Paragraph(b, bullet_style), leftIndent=11) for b in proj["bullets"]],
+            bulletType="bullet", start="•", bulletFontSize=7, leftIndent=11))
+    story.append(Paragraph(
+        f'<font name="{FB}">More projects:</font> <font color="#{MUTED}">{MORE_PROJECTS}</font>',
+        st(8.8, lead=11.6, before=5)))
 
-doc.core_properties.title = "Htet Ko Oo Resume"
-doc.core_properties.author = "Htet Ko Oo"
-doc.core_properties.subject = "Web developer internship resume"
-doc.save(OUT)
+    story += heading("Education")
+    story.append(Paragraph(
+        f'<font name="{FB}" size="9.5">{EDUCATION["school"]}</font>'
+        f'<font color="#{MUTED}">  |  {EDUCATION["place"]}</font>', st(8.8, after=1)))
+    story.append(Paragraph(EDUCATION["degree"], st(8.9, color=muted)))
+
+    story += heading("Availability")
+    story.append(Paragraph(AVAILABILITY, st(8.9)))
+
+    doc = SimpleDocTemplate(str(path), pagesize=A4, title="Htet Ko Oo Resume", author="Htet Ko Oo",
+                            leftMargin=0.62 * inch, rightMargin=0.62 * inch,
+                            topMargin=0.45 * inch, bottomMargin=0.45 * inch)
+    doc.build(story)
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[2]
+    docx_out = root / "documents" / "resume" / "Htet-Ko-Oo-Resume.docx"
+    pdf_out = root / "public" / "resume.pdf"
+    build_docx(docx_out)
+    build_pdf(pdf_out)
+    print("Wrote", docx_out.relative_to(root), "and", pdf_out.relative_to(root))
