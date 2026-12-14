@@ -28,7 +28,7 @@ PROFILE = (
 
 SKILLS = [
     ("Frontend", "Next.js, React, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, responsive design"),
-    ("Backend & data", "PostgreSQL, MySQL, Supabase, Prisma, Drizzle ORM, REST APIs, PHP, Laravel"),
+    ("Backend & data", "PostgreSQL, MySQL, Supabase, Prisma, Drizzle ORM, REST APIs, PHP, Laravel, PromptPay QR payments"),
     ("Auth & security", "Supabase Auth, Better Auth, NextAuth, Row Level Security, role-based access"),
     ("Testing & tools", "Unit testing, Zod validation, Git, GitHub, Vercel, Postman, pnpm"),
     ("Also learning", "Python, Django (ORM and query optimization coursework)"),
@@ -36,6 +36,18 @@ SKILLS = [
 ]
 
 PROJECTS = [
+    {
+        "title": "KBU Canteen  (KBU Hackathon 2026)",
+        "link": ("kbu-canteen.vercel.app", "https://kbu-canteen.vercel.app"),
+        "tech": "Next.js, TypeScript, Supabase, PostgreSQL",
+        "bullets": [
+            "Built the full-stack app for a five-person team at KBU Hackathon 2026: campus canteen pre-ordering "
+            "with PromptPay QR payments (EMVCo standard, CRC16) and live order tracking for students, shop "
+            "owners, and admins.",
+            "Enforced prices, totals, and the paid-before-accepted rule in PostgreSQL functions with Row Level "
+            "Security, with automatic cancellation of unpaid orders.",
+        ],
+    },
     {
         "title": "DayFlow",
         "link": ("dayflow.htetkooo.dev", "https://dayflow.htetkooo.dev/demo"),
@@ -58,20 +70,10 @@ PROJECTS = [
             "enrollment validation, and duplicate-safe attendance records.",
         ],
     },
-    {
-        "title": "Our Little Universe",
-        "link": ("ours.htetkooo.dev", "https://ours.htetkooo.dev/demo"),
-        "tech": "Next.js, Better Auth, Drizzle ORM, Neon PostgreSQL, Cloudinary, Resend",
-        "bullets": [
-            "Built a privacy-focused, mobile-first app for couples with invitation-based partner access, "
-            "couple-scoped authorization, and private memories and media.",
-            "Implemented mutual-answer reveals, shared notes and letters, presence status, and scheduled "
-            "email reminders with Resend.",
-        ],
-    },
 ]
 
 MORE_PROJECTS = (
+    "Our Little Universe (private couples app with Better Auth, Drizzle, and scheduled emails), "
     "CineMingala (movie discovery with TMDB API), Writing Test App (IELTS practice with student, teacher, "
     "and admin roles), Social Media App (Prisma, NextAuth), Realtime Chat, Fashion Shop. "
     "Case studies and live demos at htetkooo.dev."
