@@ -179,7 +179,7 @@ function ProjectCard({
 }) {
   return (
     <article className={`project ${featured ? "project-featured" : "project-compact"}`}>
-      {project.image ? (
+      {featured && project.image ? (
         <div className="project-image-wrap">
           <Image
             className="project-image"
