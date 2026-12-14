@@ -51,7 +51,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       </header>
       <main id="main" className="container case-study">
         <section className="case-hero" aria-labelledby="project-title">
-          <p className="eyebrow">CASE STUDY · {project.kind.toUpperCase()} PROJECT</p>
+          <p className="eyebrow">CASE STUDY · {project.kind === "featured" ? "FEATURED" : "ADDITIONAL"} PROJECT</p>
           <h1 id="project-title">{project.title}</h1>
           <p className="case-intro">{project.description}</p>
           <div className="case-actions">

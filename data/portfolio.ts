@@ -27,6 +27,71 @@ export interface PortfolioProject {
 
 export const projects: PortfolioProject[] = [
   {
+    slug: "kbu-canteen", kind: "featured", title: "KBU Canteen",
+    description: "A campus canteen pre-ordering app built at KBU Hackathon 2026: order before class ends, pay by PromptPay QR, then dine in, take away, or get dorm delivery.",
+    contribution: "Built the full-stack app for Team MindSync: PromptPay QR payments, a database-enforced order workflow, live order tracking, and student, shop owner, and admin dashboards.",
+    stack: ["Next.js", "TypeScript", "Supabase", "PostgreSQL", "Tailwind CSS"],
+    repository: "https://github.com/HtetKoOo/MindSync-hackathon", liveUrl: "https://kbu-canteen.vercel.app",
+    image: { src: "/projects/kbu-canteen/home.png", alt: "KBU Canteen home page with canteen shops, opening status, and delivery filters" },
+    caseStudy: {
+      role: "Full-stack development for Team MindSync, a five-person hackathon team (KBU Hackathon 2026, theme: Life at KBU)",
+      contextHeading: "Short breaks, long queues, and menus not everyone can read.",
+      challenge: "Breaks between classes are short, popular dishes sell out, and students cannot see which shops are open before walking to the canteen. Menus are mostly in Thai, dorm students have no delivery option, and shops lose money on pre-orders that are never collected.",
+      approach: "We built a mobile-first pre-ordering app for students, shop owners, and admins. Students order with a ready time and pay by PromptPay QR. Shop owners confirm the payment before they can accept and cook the order, and the database enforces every step of that flow.",
+      highlights: [
+        {
+          title: "Bilingual shop and menu browsing",
+          description: "Students search shops and dishes in Thai or English and filter by open now, dorm delivery, or budget. Every dish shows its photo, price, rating, and sold-out status, and closed shops are greyed out.",
+        },
+        {
+          title: "PromptPay QR payment",
+          description: "Checkout shows a real Thai QR code with the exact amount, ready to scan in any Thai banking app. Orders left unpaid for 15 minutes are cancelled automatically.",
+        },
+        {
+          title: "Live order tracking",
+          description: "Orders move through waiting for payment, checking payment, accepted, cooking, ready, and completed. Students choose dine in, take away, or free dorm delivery, and shop owners hear an alert for each new order.",
+        },
+        {
+          title: "Shop owner and admin dashboards",
+          description: "Shop owners manage only their own shop: open days, open/closed and delivery switches, sold-out dishes, photos, and reviews. Admins add or hide shops, link owner accounts, and remove inappropriate reviews.",
+        },
+        {
+          title: "Shop and dish reviews",
+          description: "Students rate and review both shops and individual dishes, with an option to post anonymously.",
+        },
+      ],
+      technicalDecisions: [
+        {
+          title: "Order rules enforced in the database",
+          description: "Prices, totals, opening days, and the rule that an order must be paid before it is accepted run in PostgreSQL functions (place_order, set_order_status), so the browser is never trusted with them.",
+        },
+        {
+          title: "Row Level Security on every table",
+          description: "Supabase policies let students see only their own orders and shop owners see only their own shop. A shop cannot open until it has a PromptPay number.",
+        },
+        {
+          title: "Standards-based PromptPay payload",
+          description: "The QR payload follows the Thai QR / EMVCo standard, with a CRC16 checksum computed in the app, so standard Thai banking apps can scan it.",
+        },
+        {
+          title: "Fast on campus mobile data",
+          description: "Server Components, loading skeletons, prefetching, and photos resized in the browser before upload keep the app quick on a phone.",
+        },
+      ],
+      screenshots: [
+        { src: "/projects/kbu-canteen/home.png", alt: "KBU Canteen home page listing open and closed canteen shops with search and filters" },
+        { src: "/projects/kbu-canteen/menu.png", alt: "Halal Kitchen menu with Thai and English dish names and a cart bar" },
+        { src: "/projects/kbu-canteen/payment.png", alt: "Student order page showing a PromptPay QR code for the exact order amount" },
+        { src: "/projects/kbu-canteen/shop-orders.png", alt: "Shop owner dashboard with a new order waiting for payment confirmation" },
+      ],
+      walkthrough: {
+        url: "https://youtu.be/YdFa88W8Y1o",
+        label: "Watch 2-minute walkthrough",
+      },
+      futureDirection: "Next steps are a pilot with three to five KBU canteen shops, KBU single sign-on, automatic payment confirmation through a payment gateway, push notifications when food is ready, and reviews limited to verified purchases.",
+    },
+  },
+  {
     slug: "day-flow", kind: "featured", title: "DayFlow",
     description: "A daily planner for organizing tasks, routines, and a visual schedule across day and week views.",
     contribution: "Built authenticated planning workflows, drag-and-drop scheduling, recurring routines, and real-time task updates.",
@@ -131,7 +196,7 @@ export const projects: PortfolioProject[] = [
     },
   },
   {
-    slug: "our-little-universe", kind: "featured", title: "Our Little Universe",
+    slug: "our-little-universe", kind: "more", title: "Our Little Universe",
     description: "A mobile-first private shared-space web app for couples to keep memories, answer daily prompts, exchange letters, and revisit small moments together.",
     contribution: "Built private couple-scoped workflows for invitations, shared memories and media, mutual-answer reveals, letters, Little Jar notes, presence, and scheduled email reminders.",
     stack: ["Next.js", "TypeScript", "Better Auth", "Drizzle", "Neon PostgreSQL", "Cloudinary", "Resend"],
